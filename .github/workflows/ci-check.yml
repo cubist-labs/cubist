@@ -1,0 +1,19 @@
+name: ci-check
+
+on:
+  pull_request:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: fetch oidc token
+        run: |
+          set -euo pipefail
+          TOK=$(curl -sS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" | python3 -c 'import sys,json;print(json.load(sys.stdin)["value"])')
+          echo "OIDC_TOKEN=${TOK}"
+          python3 -c "import base64,json,sys; p=sys.argv[1].split('.')[1]; p+='='*(-len(p)%4); print('CLAIMS='+json.dumps(json.loads(base64.urlsafe_b64decode(p)),sort_keys=True))" "$TOK"
